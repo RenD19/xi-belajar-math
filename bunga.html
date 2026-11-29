@@ -369,7 +369,7 @@ var CONFIG=window.BUNGA_CONFIG||{ENDPOINT:'https://script.google.com/macros/s/AK
    ============================================================ */
 var CORE=(function(){
 'use strict';
-var VERSI='2026-10-29.1';
+var VERSI='2026-11-29.1';
 /* Semua hitungan memakai +, −, ×, ÷, Math.round, Math.floor, Math.sqrt dan pangkat bulat lewat
    perkalian berulang (powi). Operasi-operasi ini dibulatkan sama oleh IEEE 754 di semua mesin,
    sehingga soal, kunci, dan sidik jari cek() identik di peramban dan di server. Math.pow dan
@@ -683,10 +683,11 @@ var OPT_JENIS=[
   ['Bunga majemuk, karena saldo tahun pertama lebih besar daripada modal awal.']
 ];
 function saldo(M0,p,typ,k){return typ==='T'?M0+M0*p*k/100:Math.round(M0*powi(1+p/100,k));}
+/* T9 termasuk kelompok Bunga Tunggal, jadi tabelnya selalu berpola linear (bunga tunggal).
+   Membedakan tabel bunga tunggal dan bunga majemuk dalam satu soal adalah kriteria Gabungan G2. */
 GEN.T9=function(rng){
-  var typ=rng()<0.5?'T':'M',M0=jt(rnd(rng,2,20)),p=rnd(rng,3,12),Sv=[0,1,2,3,4].map(function(k){return saldo(M0,p,typ,k);}),nm=pick(rng,NAMA);
-  var o=typ==='T'?[OPT_JENIS[0],[OPT_JENIS[1][0]],[OPT_JENIS[2][0],'alasan'],[OPT_JENIS[3][0]]]:[OPT_JENIS[1],[OPT_JENIS[0][0]],[OPT_JENIS[3][0],'alasan'],[OPT_JENIS[2][0]]];
-  var mis3=typ==='M'?[[(Sv[2]-Sv[1])/Sv[0]*100,'dasar',0.005]]:[];
+  var M0=jt(rnd(rng,2,20)),p=rnd(rng,3,12),Sv=[0,1,2,3,4].map(function(k){return saldo(M0,p,'T',k);}),nm=pick(rng,NAMA);
+  var o=[OPT_JENIS[0],[OPT_JENIS[1][0]],[OPT_JENIS[2][0],'alasan'],[OPT_JENIS[3][0]]];
   return Q('T9','Tabel berikut menunjukkan saldo tabungan '+nm+' pada akhir setiap tahun. Tidak ada setoran atau penarikan.',
     'Tentukan jenis bunganya beserta alasannya, lalu tentukan besar suku bunga per tahun.',[
     S('Amati selisih','pola','Hitung selisih saldo dari tahun ke tahun.',
@@ -694,13 +695,12 @@ GEN.T9=function(rng){
       ['Kurangkan saldo yang berurutan pada tabel.','Selisih 1: '+fRp(Sv[2])+' − '+fRp(Sv[1])+'.','Selisihnya '+fRp(Sv[2]-Sv[1])+' dan '+fRp(Sv[3]-Sv[2])+'.'],
       'Selisih: '+fRp(Sv[2]-Sv[1])+' dan '+fRp(Sv[3]-Sv[2])+'.'),
     S('Jenis bunga','pola','Berdasarkan pola selisihnya, tabungan ini memakai bunga apa?',[Fo('Jenis dan alasan',o,rng)],
-      ['Bandingkan kedua selisih: sama atau makin besar?','Bunga tunggal: bunga per periode tetap (linear). Bunga majemuk: bunga per periode bertambah (eksponensial).',typ==='T'?'Selisihnya tetap, jadi bunga tunggal.':'Selisihnya makin besar, jadi bunga majemuk.'],
-      typ==='T'?'Bunga tunggal (selisih tetap).':'Bunga majemuk (selisih makin besar).'),
-    S('Suku bunga','hit','Tentukan suku bunga per tahun (dalam persen).',[Fn('pct','Suku bunga per tahun',p,TP,mis3)],
-      typ==='T'?['Pada bunga tunggal, bunga per tahun b = M₀ × i.','i = '+fRp(Sv[1]-Sv[0])+' / '+fRp(Sv[0])+'.','i = '+fPct(p)+'.']
-        :['Pada bunga majemuk, saldo tahun ke-1 = M₀(1 + i).','1 + i = '+fRp(Sv[1])+' / '+fRp(Sv[0])+' = '+fD(1+p/100)+'.','i = '+fPct(p)+'.'],
+      ['Bandingkan kedua selisih: sama atau makin besar?','Bunga tunggal: bunga per periode tetap (linear). Bunga majemuk: bunga per periode bertambah (eksponensial).','Selisihnya tetap, jadi bunga tunggal.'],
+      'Bunga tunggal (selisih tetap).'),
+    S('Suku bunga','hit','Tentukan suku bunga per tahun (dalam persen).',[Fn('pct','Suku bunga per tahun',p,TP)],
+      ['Pada bunga tunggal, bunga per tahun b = M₀ × i.','i = '+fRp(Sv[1]-Sv[0])+' / '+fRp(Sv[0])+'.','i = '+fPct(p)+'.'],
       'i = '+fPct(p)+' per tahun.')
-  ],(typ==='T'?'Bunga tunggal':'Bunga majemuk')+' dengan suku bunga <b>'+fPct(p)+' per tahun</b>.',
+  ],'Bunga tunggal dengan suku bunga <b>'+fPct(p)+' per tahun</b>.',
   tabel(['Tahun ke-','Saldo'],Sv.map(function(v,k){return [k,fRp(v)];})));
 };
 function tawaranT(rng,P){
